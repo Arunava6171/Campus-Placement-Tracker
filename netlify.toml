@@ -1,9 +1,12 @@
 [build]
   base = "frontend"
-  publish = "dist" # Change to "build" if your frontend tool uses 'build' instead of 'dist'
+  publish = "dist"
   command = "npm run build"
+
+[build.environment]
+  NODE_VERSION = "18"
 
 [[redirects]]
   from = "/*"
-  to = "/index.html"
+  to = /index.html"
   status = 200
