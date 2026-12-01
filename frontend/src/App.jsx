@@ -9,7 +9,7 @@ const API_BASE_URL = (
   import.meta.env.VITE_API_URL || 'http://localhost:5000'
 ).replace(/\/+$/, '');
 
-const API_URL = `${API_BASE_URL}/api/placements`;
+const API_URL = `${API_BASE_URL}/api/placements`; 
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -45,6 +45,7 @@ export default function App() {
   const [placements, setPlacements] = useState([]);
 
   const [authMode, setAuthMode] = useState('login');
+  const [authOpen, setAuthOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -160,6 +161,7 @@ export default function App() {
             'Registration successful. Check your email to confirm your account, then log in.'
           );
         } else {
+          setAuthOpen(false);
           setMessage('Account created successfully.');
         }
       } else {
@@ -170,6 +172,9 @@ export default function App() {
 
         if (error) throw error;
 
+        setAuthOpen(false);
+        setEmail('');
+        setPassword('');
         setMessage('Login successful.');
       }
     } catch (err) {
@@ -297,152 +302,13 @@ export default function App() {
         </p>
       </div>
     );
+    
   }
 
   if (authLoading) {
     return (
       <div style={{ textAlign: 'center', marginTop: '5rem', fontFamily: 'system-ui' }}>
         Checking your login session...
-      </div>
-    );
-  }
-
-  // Login and registration screen.
-  if (!session) {
-    return (
-      <div style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: '#f1f5f9',
-        padding: '1rem',
-        fontFamily: 'system-ui, sans-serif'
-      }}>
-        <div style={{
-          background: '#fff',
-          padding: '2rem',
-          borderRadius: '12px',
-          width: '100%',
-          maxWidth: '420px',
-          boxShadow: '0 10px 30px rgba(0,0,0,0.08)'
-        }}>
-          <h1 style={{ color: '#0f172a', marginBottom: '0.5rem' }}>
-            Campus Placement Tracker
-          </h1>
-
-          <p style={{ color: '#64748b', marginBottom: '1.5rem' }}>
-            {authMode === 'login'
-              ? 'Log in to manage your placement applications.'
-              : 'Create your student account to get started.'}
-          </p>
-
-          {error && (
-            <div role="alert" style={{
-              padding: '0.75rem',
-              background: '#fee2e2',
-              color: '#991b1b',
-              borderRadius: '6px',
-              marginBottom: '1rem'
-            }}>
-              {error}
-            </div>
-          )}
-
-          {message && (
-            <div role="status" style={{
-              padding: '0.75rem',
-              background: '#dcfce7',
-              color: '#166534',
-              borderRadius: '6px',
-              marginBottom: '1rem'
-            }}>
-              {message}
-            </div>
-          )}
-
-          <form onSubmit={handleAuth} style={{
-            display: 'grid',
-            gap: '1rem'
-          }}>
-            <label>
-              <span style={{ display: 'block', marginBottom: '0.4rem', fontWeight: '600' }}>
-                Email address
-              </span>
-              <input
-                type="email"
-                placeholder="student@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                style={inputStyle}
-              />
-            </label>
-
-            <label>
-              <span style={{ display: 'block', marginBottom: '0.4rem', fontWeight: '600' }}>
-                Password
-              </span>
-              <input
-                type="password"
-                placeholder="At least 6 characters"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                minLength={6}
-                required
-                style={inputStyle}
-              />
-            </label>
-
-            <button
-              type="submit"
-              disabled={loading}
-              style={{
-                padding: '0.8rem',
-                background: '#2563eb',
-                color: '#fff',
-                border: 'none',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontWeight: '600'
-              }}
-            >
-              {loading
-                ? 'Please wait...'
-                : authMode === 'login'
-                  ? 'Log In'
-                  : 'Create Account'}
-            </button>
-          </form>
-
-          <p style={{
-            textAlign: 'center',
-            marginTop: '1.5rem',
-            color: '#475569'
-          }}>
-            {authMode === 'login'
-              ? "Don't have an account? "
-              : 'Already have an account? '}
-
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode(authMode === 'login' ? 'signup' : 'login');
-                setError('');
-                setMessage('');
-              }}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#2563eb',
-                cursor: 'pointer',
-                fontWeight: '600'
-              }}
-            >
-              {authMode === 'login' ? 'Sign Up' : 'Log In'}
-            </button>
-          </p>
-        </div>
       </div>
     );
   }
@@ -473,9 +339,76 @@ export default function App() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-          <span style={{ color: '#475569', fontSize: '0.9rem' }}>
-            {session.user.email}
-          </span>
+          <div style={{
+  display: 'flex',
+  alignItems: 'center',
+  gap: '0.75rem',
+  flexWrap: 'wrap'
+}}>
+  {session ? (
+    <>
+      <span style={{ color: '#475569', fontSize: '0.9rem' }}>
+        {session.user.email}
+      </span>
+
+      <button
+        onClick={handleLogout}
+        style={{
+          padding: '0.6rem 1rem',
+          background: '#334155',
+          color: '#fff',
+          border: 'none',
+          borderRadius: '5px',
+          cursor: 'pointer'
+        }}
+      >
+        Logout
+      </button>
+    </>
+  ) : (
+    <>
+      <button
+        onClick={() => {
+          setAuthMode('login');
+          setAuthOpen(true);
+          setError('');
+          setMessage('');
+        }}
+        style={{
+          padding: '0.6rem 1rem',
+          background: '#fff',
+          color: '#2563eb',
+          border: '1px solid #2563eb',
+          borderRadius: '5px',
+          cursor: 'pointer',
+          fontWeight: '600'
+        }}
+      >
+        Login
+      </button>
+
+      <button
+        onClick={() => {
+          setAuthMode('signup');
+          setAuthOpen(true);
+          setError('');
+          setMessage('');
+        }}
+        style={{
+          padding: '0.6rem 1rem',
+          background: '#2563eb',
+          color: '#fff',
+          border: 'none',
+          borderRadius: '5px',
+          cursor: 'pointer',
+          fontWeight: '600'
+        }}
+      >
+        Sign Up
+      </button>
+    </>
+  )}
+           </div>
 
           <button
             onClick={handleLogout}
@@ -517,6 +450,48 @@ export default function App() {
         </div>
       )}
 
+      {!session && (
+  <div style={{
+    padding: '1.5rem',
+    marginBottom: '2rem',
+    background: '#eff6ff',
+    border: '1px solid #bfdbfe',
+    borderRadius: '8px',
+    textAlign: 'center'
+  }}>
+    <h2 style={{ color: '#1e3a8a', marginTop: 0 }}>
+      Track Your Placement Journey
+    </h2>
+
+    <p style={{ color: '#475569' }}>
+      Create an account or log in to add placement applications,
+      track recruitment progress, and manage your records.
+    </p>
+
+    <button
+      onClick={() => {
+        setAuthMode('signup');
+        setAuthOpen(true);
+        setError('');
+        setMessage('');
+      }}
+      style={{
+        padding: '0.7rem 1.2rem',
+        background: '#2563eb',
+        color: '#fff',
+        border: 'none',
+        borderRadius: '5px',
+        cursor: 'pointer',
+        fontWeight: '600'
+      }}
+    >
+      Get Started
+    </button>
+  </div>
+)}
+      
+      {session && (
+      <>
       {/* Analytics cards */}
       <div style={{
         display: 'grid',
@@ -735,6 +710,206 @@ export default function App() {
           </tbody>
         </table>
       </div>
+          </>
+  )}
+
+      
+      {/* Login / Sign Up modal */}
+      {authOpen && !session && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.65)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1rem',
+            zIndex: 1000
+          }}
+        >
+          <div
+            style={{
+              background: '#fff',
+              padding: '2rem',
+              borderRadius: '12px',
+              width: '100%',
+              maxWidth: '420px',
+              boxShadow: '0 10px 30px rgba(0,0,0,0.2)'
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center'
+              }}
+            >
+              <h2 style={{ color: '#0f172a', marginTop: 0 }}>
+                {authMode === 'login' ? 'Login' : 'Create Account'}
+              </h2>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthOpen(false);
+                  setError('');
+                  setMessage('');
+                }}
+                style={{
+                  border: 'none',
+                  background: 'none',
+                  fontSize: '1.5rem',
+                  cursor: 'pointer',
+                  color: '#64748b'
+                }}
+                aria-label="Close"
+              >
+                ×
+              </button>
+            </div>
+
+            <p style={{ color: '#64748b' }}>
+              {authMode === 'login'
+                ? 'Log in to manage your placement applications.'
+                : 'Create your student account to get started.'}
+            </p>
+
+            {error && (
+              <div
+                role="alert"
+                style={{
+                  padding: '0.75rem',
+                  background: '#fee2e2',
+                  color: '#991b1b',
+                  borderRadius: '6px',
+                  marginBottom: '1rem'
+                }}
+              >
+                {error}
+              </div>
+            )}
+
+            {message && (
+              <div
+                role="status"
+                style={{
+                  padding: '0.75rem',
+                  background: '#dcfce7',
+                  color: '#166534',
+                  borderRadius: '6px',
+                  marginBottom: '1rem'
+                }}
+              >
+                {message}
+              </div>
+            )}
+
+            <form
+              onSubmit={handleAuth}
+              style={{
+                display: 'grid',
+                gap: '1rem'
+              }}
+            >
+              <label>
+                <span
+                  style={{
+                    display: 'block',
+                    marginBottom: '0.4rem',
+                    fontWeight: '600'
+                  }}
+                >
+                  Email address
+                </span>
+
+                <input
+                  type="email"
+                  placeholder="student@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  style={inputStyle}
+                />
+              </label>
+
+              <label>
+                <span
+                  style={{
+                    display: 'block',
+                    marginBottom: '0.4rem',
+                    fontWeight: '600'
+                  }}
+                >
+                  Password
+                </span>
+
+                <input
+                  type="password"
+                  placeholder="At least 6 characters"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  minLength={6}
+                  required
+                  style={inputStyle}
+                />
+              </label>
+
+              <button
+                type="submit"
+                disabled={loading}
+                style={{
+                  padding: '0.8rem',
+                  background: '#2563eb',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: '6px',
+                  cursor: 'pointer',
+                  fontWeight: '600'
+                }}
+              >
+                {loading
+                  ? 'Please wait...'
+                  : authMode === 'login'
+                    ? 'Log In'
+                    : 'Create Account'}
+              </button>
+            </form>
+
+            <p
+              style={{
+                textAlign: 'center',
+                marginTop: '1.5rem',
+                color: '#475569'
+              }}
+            >
+              {authMode === 'login'
+                ? "Don't have an account? "
+                : 'Already have an account? '}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode(authMode === 'login' ? 'signup' : 'login');
+                  setError('');
+                  setMessage('');
+                }}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#2563eb',
+                  cursor: 'pointer',
+                  fontWeight: '600'
+                }}
+              >
+                {authMode === 'login' ? 'Sign Up' : 'Log In'}
+              </button>
+            </p>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
+
